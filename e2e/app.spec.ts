@@ -220,6 +220,8 @@ const dashboard = {
   recentRequests: []
 };
 
+let currentSession = adminSession;
+
 const okHealth = {
   status: "ok",
   checks: { database: true, redis: true, scheduler: true, trivy: "enabled" }
@@ -271,7 +273,6 @@ const staticRouteMocks: Array<[string, unknown]> = [
   ["**/api/artifacts/artifact-1", artifactDetails],
   ["**/api/artifacts/artifact-docker-1", disabledDockerArtifactDetails],
   ["**/api/requests/mine", requestList],
-  ["**/api/auth/session", adminSession.user],
   ["**/api/admin/artifacts/artifact-1/approve", { status: "approved", artifactId: "artifact-1" }],
   ["**/api/admin/artifacts/artifact-1/block", { status: "blocked", artifactId: "artifact-1" }],
   ["**/api/admin/artifacts/artifact-1/override", adminArtifactOverrideResponse],
@@ -282,9 +283,11 @@ const staticRouteMocks: Array<[string, unknown]> = [
 ];
 
 const registerRoutes = async (page: Page) => {
+  currentSession = adminSession;
   for (const [url, json] of staticRouteMocks) {
     await page.route(url, async (route) => fulfillJson(route, json));
   }
+  await page.route("**/api/auth/session", async (route) => fulfillJson(route, currentSession.user));
   await page.route("**/api/requests", handleRequestsRoute);
   await page.route("**/api/auth/login", handleLoginRoute);
   await page.route("**/api/admin/scoring", handleScoringRoute);
@@ -308,7 +311,8 @@ const handleRequestsRoute = async (route: Route, request: Request) => {
 
 const handleLoginRoute = async (route: Route, request: Request) => {
   const body = request.postDataJSON() as { email: string };
-  await route.fulfill({ json: body.email.startsWith("admin") ? adminSession : guestSession });
+  currentSession = body.email.startsWith("admin") ? adminSession : guestSession;
+  await route.fulfill({ json: currentSession });
 };
 
 const handleScoringRoute = async (route: Route, request: Request) => {
@@ -348,7 +352,7 @@ test("admin can update platform mode, filter by score range, and act from artifa
   await page.goto("/");
   await page.getByRole("button", { name: "Use demo admin" }).click();
   await page.getByRole("button", { name: "Login" }).click();
-  await page.getByDisplayValue("observation").selectOption("warn");
+  await page.locator("select").first().selectOption("warn");
   await page.getByRole("button", { name: "Update mode" }).click();
   await expect(page.getByText("Platform mode updated to warn.")).toBeVisible();
 

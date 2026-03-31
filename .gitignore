@@ -7,3 +7,4 @@ coverage
 .env.local
 apps/web/dist
 prisma/dev.db
+test-results/
