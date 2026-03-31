@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true,
+    "noUncheckedIndexedAccess": true,
+    "allowSyntheticDefaultImports": true,
+    "baseUrl": ".",
+    "paths": {
+      "@gatekeeper/domain": ["packages/domain/src/index.ts"],
+      "@gatekeeper/application": ["packages/application/src/index.ts"],
+      "@gatekeeper/application/public-contracts": [
+        "packages/application/src/public-contracts.ts"
+      ],
+      "@gatekeeper/infrastructure": ["packages/infrastructure/src/index.ts"],
+      "@gatekeeper/shared": ["packages/shared/src/index.ts"]
+    }
+  }
+}

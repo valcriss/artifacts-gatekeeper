@@ -1,0 +1,115 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]:
+        - paragraph [ref=e7]: Gatekeeper
+        - heading "Software Supply Chain Governance" [level=1] [ref=e8]
+        - paragraph [ref=e9]: "Mode: observation"
+      - navigation [ref=e10]:
+        - link "Dashboard" [ref=e11] [cursor=pointer]:
+          - /url: /
+        - link "Artifacts" [ref=e12] [cursor=pointer]:
+          - /url: /artifacts
+        - link "Requests" [ref=e13] [cursor=pointer]:
+          - /url: /requests
+  - main [ref=e14]:
+    - generic [ref=e15]:
+      - paragraph [ref=e16]: Session
+      - paragraph [ref=e17]: No active login
+      - paragraph [ref=e18]: "Role: guest"
+      - generic [ref=e19]:
+        - textbox "Email" [ref=e20]
+        - textbox "Password" [ref=e21]
+        - button "Login" [ref=e22] [cursor=pointer]
+      - generic [ref=e23]:
+        - button "Use demo admin" [ref=e24] [cursor=pointer]
+        - button "Use demo guest" [ref=e25] [cursor=pointer]
+    - generic [ref=e26]:
+      - generic [ref=e28]:
+        - heading "lodash@4.17.21" [level=2] [ref=e29]
+        - paragraph [ref=e30]: npm:lodash:4.17.21
+      - generic [ref=e31]:
+        - generic [ref=e32]:
+          - paragraph [ref=e33]: Decision Actions
+          - paragraph [ref=e34]: "Active mode: observation | Ecosystem enabled: yes"
+        - generic [ref=e35]:
+          - paragraph [ref=e36]: Approval Request
+          - paragraph [ref=e37]: Guests can request an exception directly from this artifact.
+          - paragraph [ref=e38]: Sign in to submit a request.
+      - generic [ref=e39]:
+        - generic [ref=e40]:
+          - paragraph [ref=e41]: Decision
+          - paragraph [ref=e42]: "Score: 52"
+          - paragraph [ref=e43]: "Calculated: warn"
+          - paragraph [ref=e44]: "Effective: warn"
+          - paragraph [ref=e45]: "Mode: observation"
+          - paragraph [ref=e46]: "Source: analysis"
+        - generic [ref=e47]:
+          - paragraph [ref=e48]: Analysis Summary
+          - paragraph [ref=e49]: "Scan status: completed"
+          - paragraph [ref=e50]: "Scanner: trivy"
+          - paragraph [ref=e51]: "Resolved version: 4.17.21"
+          - paragraph [ref=e52]: "Resolved digest: n/a"
+          - paragraph [ref=e53]: "Media type: n/a"
+          - paragraph [ref=e54]: "Manifest kind: n/a"
+          - paragraph [ref=e55]: "Manifest count: n/a"
+          - paragraph [ref=e56]: "Platform count: n/a"
+          - paragraph [ref=e57]: "Quarantined: false"
+      - generic [ref=e58]:
+        - generic [ref=e59]:
+          - paragraph [ref=e60]: Metadata Summary
+          - paragraph [ref=e61]: "Ecosystem: npm"
+          - paragraph [ref=e62]: "Requested: 4.17.21"
+          - paragraph [ref=e63]: "Resolved: 4.17.21"
+          - paragraph [ref=e64]: "Digest: n/a"
+        - generic [ref=e65]:
+          - paragraph [ref=e66]: Vulnerability Counts
+          - generic [ref=e67]:
+            - generic [ref=e68]:
+              - generic [ref=e69]: critical
+              - generic [ref=e70]: "0"
+            - generic [ref=e71]:
+              - generic [ref=e72]: high
+              - generic [ref=e73]: "1"
+            - generic [ref=e74]:
+              - generic [ref=e75]: medium
+              - generic [ref=e76]: "0"
+            - generic [ref=e77]:
+              - generic [ref=e78]: low
+              - generic [ref=e79]: "0"
+      - generic [ref=e80]:
+        - generic [ref=e81]:
+          - paragraph [ref=e82]: Score Breakdown
+          - generic [ref=e83]:
+            - generic [ref=e84]:
+              - generic [ref=e85]: vulnerabilities
+              - generic [ref=e86]: "25"
+            - generic [ref=e87]:
+              - generic [ref=e88]: supplyChain
+              - generic [ref=e89]: "5"
+            - generic [ref=e90]:
+              - generic [ref=e91]: provenance
+              - generic [ref=e92]: "5"
+            - generic [ref=e93]:
+              - generic [ref=e94]: freshness
+              - generic [ref=e95]: "5"
+            - generic [ref=e96]:
+              - generic [ref=e97]: maintenance
+              - generic [ref=e98]: "4"
+            - generic [ref=e99]:
+              - generic [ref=e100]: reputation
+              - generic [ref=e101]: "4"
+            - generic [ref=e102]:
+              - generic [ref=e103]: hygiene
+              - generic [ref=e104]: "4"
+        - paragraph [ref=e106]: Reasons
+      - generic [ref=e107]:
+        - paragraph [ref=e109]: Override History
+        - paragraph [ref=e111]: Approvals and Requests
+      - generic [ref=e112]:
+        - paragraph [ref=e114]: Analysis History
+        - paragraph [ref=e116]: Audit Trail
+```

@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  guest
+  admin
+}
+
+enum ArtifactType {
+  npm
+  python
+  docker
+}
+
+enum DecisionStatus {
+  approved
+  warn
+  review
+  blocked
+}
+
+enum ApprovalRequestStatus {
+  pending
+  approved
+  rejected
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  role      UserRole
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Artifact {
+  id          String            @id @default(cuid())
+  catalogKey  String            @unique
+  type        ArtifactType
+  name        String
+  version     String?
+  tag         String?
+  digest      String?
+  metadata    Json
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  decisions   Decision[]
+  approvals   ApprovalRequest[]
+  overrides   OverrideDecision[]
+  analyses    AnalysisResult[]
+  files       ArtifactFile[]
+
+  @@index([type])
+  @@index([name])
+  @@index([version])
+  @@index([tag])
+  @@index([digest])
+  @@index([createdAt])
+  @@index([updatedAt])
+}
+
+model ArtifactFile {
+  id             String   @id @default(cuid())
+  artifactId     String
+  version        String?
+  name           String
+  kind           String
+  platform       String?
+  requiresPython String?
+  yanked         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  artifact       Artifact @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+
+  @@index([artifactId])
+}
+
+model Decision {
+  id              String         @id @default(cuid())
+  artifactId      String
+  status          DecisionStatus
+  effectiveStatus DecisionStatus
+  mode            String
+  score           Int
+  breakdown       Json
+  reasons         Json
+  source          String
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  artifact        Artifact       @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+
+  @@index([artifactId, createdAt])
+  @@index([effectiveStatus, score])
+}
+
+model OverrideDecision {
+  id         String         @id @default(cuid())
+  artifactId String
+  status     DecisionStatus
+  reason     String
+  createdBy  String
+  createdAt  DateTime       @default(now())
+  artifact   Artifact       @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+}
+
+model ApprovalRequest {
+  id            String                @id @default(cuid())
+  artifactId    String
+  requestedBy   String
+  reason        String
+  status        ApprovalRequestStatus @default(pending)
+  reviewComment String?
+  reviewedBy    String?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  artifact      Artifact              @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+}
+
+model AnalysisResult {
+  id         String   @id @default(cuid())
+  artifactId String
+  scanner    String
+  status     String
+  errorMessage String?
+  summary    Json
+  createdAt  DateTime @default(now())
+  artifact   Artifact @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+
+  @@index([artifactId, createdAt])
+}
+
+model ScoringConfig {
+  id         String   @id @default(cuid())
+  version    Int      @unique
+  weights    Json
+  thresholds Json
+  createdBy  String
+  createdAt  DateTime @default(now())
+}
+
+model PlatformConfig {
+  id        String   @id
+  mode      String
+  updatedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorEmail String
+  action     String
+  targetType String
+  targetId   String
+  payload    Json
+  createdAt  DateTime @default(now())
+
+  @@index([targetType, targetId, createdAt])
+}

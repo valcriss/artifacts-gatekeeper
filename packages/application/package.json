@@ -1,0 +1,16 @@
+{
+  "name": "@gatekeeper/application",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./public-contracts": "./src/public-contracts.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@gatekeeper/domain": "workspace:*"
+  }
+}

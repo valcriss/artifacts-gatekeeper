@@ -1,0 +1,89 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]:
+        - paragraph [ref=e7]: Gatekeeper
+        - heading "Software Supply Chain Governance" [level=1] [ref=e8]
+        - paragraph [ref=e9]: "Mode: observation"
+      - navigation [ref=e10]:
+        - link "Dashboard" [ref=e11] [cursor=pointer]:
+          - /url: /
+        - link "Artifacts" [ref=e12] [cursor=pointer]:
+          - /url: /artifacts
+        - link "Requests" [ref=e13] [cursor=pointer]:
+          - /url: /requests
+  - main [ref=e14]:
+    - generic [ref=e15]:
+      - paragraph [ref=e16]: Session
+      - paragraph [ref=e17]: No active login
+      - paragraph [ref=e18]: "Role: guest"
+      - generic [ref=e19]:
+        - textbox "Email" [ref=e20]: admin@gatekeeper.local
+        - textbox "Password" [ref=e21]: admin123
+        - button "Login" [active] [ref=e22] [cursor=pointer]
+      - generic [ref=e23]:
+        - button "Use demo admin" [ref=e24] [cursor=pointer]
+        - button "Use demo guest" [ref=e25] [cursor=pointer]
+    - generic [ref=e26]:
+      - generic [ref=e27]:
+        - generic [ref=e28]:
+          - paragraph [ref=e29]: Total Artifacts
+          - paragraph [ref=e30]: "1"
+        - generic [ref=e31]:
+          - paragraph [ref=e32]: Approved
+          - paragraph [ref=e33]: "0"
+        - generic [ref=e34]:
+          - paragraph [ref=e35]: Warned
+          - paragraph [ref=e36]: "1"
+        - generic [ref=e37]:
+          - paragraph [ref=e38]: Blocked
+          - paragraph [ref=e39]: "0"
+        - generic [ref=e40]:
+          - paragraph [ref=e41]: Would Block In Enforce
+          - paragraph [ref=e42]: "0"
+      - generic [ref=e43]:
+        - generic [ref=e44]:
+          - heading "Ecosystem Overview" [level=2] [ref=e46]
+          - generic [ref=e47]:
+            - generic [ref=e48]:
+              - paragraph [ref=e49]: NPM
+              - paragraph [ref=e50]: "1"
+              - paragraph [ref=e51]: enabled
+              - paragraph [ref=e52]: risky=1 | blocked=0 | scans pending=0
+            - generic [ref=e53]:
+              - paragraph [ref=e54]: PYTHON
+              - paragraph [ref=e55]: "0"
+              - paragraph [ref=e56]: enabled
+              - paragraph [ref=e57]: risky=0 | blocked=0 | scans pending=0
+            - generic [ref=e58]:
+              - paragraph [ref=e59]: DOCKER
+              - paragraph [ref=e60]: "0"
+              - paragraph [ref=e61]: disabled by feature flag
+              - paragraph [ref=e62]: risky=0 | blocked=0 | scans pending=0
+        - generic [ref=e63]:
+          - heading "Scan And Request State" [level=2] [ref=e65]
+          - generic [ref=e66]:
+            - generic [ref=e67]:
+              - paragraph [ref=e68]: Scans
+              - paragraph [ref=e69]: pending 0
+              - paragraph [ref=e70]: completed 1
+              - paragraph [ref=e71]: unavailable 0
+            - generic [ref=e72]:
+              - paragraph [ref=e73]: Requests
+              - paragraph [ref=e74]: pending 1
+              - paragraph [ref=e75]: approved 0
+              - paragraph [ref=e76]: rejected 0
+      - generic [ref=e77]:
+        - heading "Recent Risky Artifacts" [level=2] [ref=e80]
+        - generic [ref=e81]:
+          - heading "Scans Needing Attention" [level=2] [ref=e83]
+          - generic [ref=e85]: No pending or unavailable scans.
+      - generic [ref=e86]:
+        - generic [ref=e87]:
+          - heading "Would Block In Enforce" [level=2] [ref=e89]
+          - generic [ref=e91]: No artifacts currently blocked by hard rules or thresholds.
+        - heading "Request Activity" [level=2] [ref=e93]
+```

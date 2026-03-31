@@ -1,0 +1,111 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    container_name: gatekeeper-api-dev
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgresql://gatekeeper:gatekeeper@postgres:5432/gatekeeper
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: change-me-now
+      AUTH_MODE: local
+      NEXUS_URL: http://host.docker.internal:8081
+      NEXUS_NPM_REPO: npm-proxy
+      NEXUS_PYPI_REPO: pypi-proxy
+      HARBOR_URL: http://host.docker.internal:8082
+      HARBOR_PROJECT: library
+      GATEKEEPER_MODE: observation
+      FEATURE_NPM_ENABLED: "true"
+      FEATURE_PYTHON_ENABLED: "true"
+      FEATURE_DOCKER_ENABLED: "true"
+      TRIVY_ENABLED: "true"
+      TRIVY_BINARY_PATH: trivy
+      TRIVY_TIMEOUT_SECONDS: 30
+      TRIVY_SEVERITIES: CRITICAL,HIGH,MEDIUM
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+
+  web:
+    image: node:20-alpine
+    container_name: gatekeeper-web-dev
+    working_dir: /app
+    command: sh -lc "corepack enable && pnpm install --frozen-lockfile && pnpm --filter @gatekeeper/web start"
+    environment:
+      VITE_API_BASE_URL: http://localhost:3000
+    volumes:
+      - .:/app
+    depends_on:
+      api:
+        condition: service_started
+    ports:
+      - "4173:4173"
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/worker/Dockerfile
+    container_name: gatekeeper-worker-dev
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://gatekeeper:gatekeeper@postgres:5432/gatekeeper
+      REDIS_URL: redis://redis:6379
+      NEXUS_URL: http://host.docker.internal:8081
+      NEXUS_NPM_REPO: npm-proxy
+      NEXUS_PYPI_REPO: pypi-proxy
+      HARBOR_URL: http://host.docker.internal:8082
+      HARBOR_PROJECT: library
+      GATEKEEPER_MODE: observation
+      FEATURE_NPM_ENABLED: "true"
+      FEATURE_PYTHON_ENABLED: "true"
+      FEATURE_DOCKER_ENABLED: "true"
+      TRIVY_ENABLED: "true"
+      TRIVY_BINARY_PATH: trivy
+      TRIVY_TIMEOUT_SECONDS: 30
+      TRIVY_SEVERITIES: CRITICAL,HIGH,MEDIUM
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: gatekeeper-postgres-dev
+    environment:
+      POSTGRES_DB: gatekeeper
+      POSTGRES_USER: gatekeeper
+      POSTGRES_PASSWORD: gatekeeper
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-dev-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gatekeeper -d gatekeeper"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: gatekeeper-redis-dev
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-dev-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  node-modules-cache:
+  postgres-dev-data:
+  redis-dev-data:
