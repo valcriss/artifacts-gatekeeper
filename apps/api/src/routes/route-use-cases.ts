@@ -2,8 +2,11 @@ import {
   AnalyzeArtifactUseCase,
   ArtifactCacheInvalidator,
   CreateApprovalRequestUseCase,
+  DownloadApprovedNpmTarballUseCase,
   GetArtifactDetailsUseCase,
   GetDashboardMetricsUseCase,
+  GetNpmPackageManifestUseCase,
+  GetNpmPackumentUseCase,
   ListApprovalRequestsUseCase,
   RefreshArtifactMetadataUseCase,
   ResolveAndDecideNpmArtifactUseCase,
@@ -24,21 +27,37 @@ export interface RouteUseCases {
   listApprovals: ListApprovalRequestsUseCase;
   analyzeArtifact: AnalyzeArtifactUseCase;
   resolveNpm: ResolveAndDecideNpmArtifactUseCase;
+  getNpmPackument: GetNpmPackumentUseCase;
+  getNpmManifest: GetNpmPackageManifestUseCase;
+  downloadNpmTarball: DownloadApprovedNpmTarballUseCase;
   resolvePython: ResolvePythonArtifactUseCase;
   resolveDocker: ResolveDockerArtifactUseCase;
 }
 
 export const createRouteUseCases = (deps: ApiDependencies): RouteUseCases => ({
+  ...createCoreRouteUseCases(deps),
+  resolvePython: createPythonResolveUseCase(deps),
+  resolveDocker: createDockerResolveUseCase(deps)
+});
+
+const createCoreRouteUseCases = (deps: ApiDependencies) => {
+  const npmResolve = createNpmResolveUseCase(deps);
+  return {
   searchArtifacts: new SearchArtifactsUseCase(deps.artifacts),
   getArtifactDetails: createDetailUseCase(deps),
   getDashboard: new GetDashboardMetricsUseCase(deps.artifacts, deps.requests),
   createApproval: new CreateApprovalRequestUseCase(deps.requests),
   listApprovals: new ListApprovalRequestsUseCase(deps.requests, deps.artifacts),
   analyzeArtifact: createAnalyzeUseCase(deps),
-  resolveNpm: createNpmResolveUseCase(deps),
-  resolvePython: createPythonResolveUseCase(deps),
-  resolveDocker: createDockerResolveUseCase(deps)
-});
+  resolveNpm: npmResolve,
+  getNpmPackument: new GetNpmPackumentUseCase(deps.npmRegistry, npmResolve),
+  getNpmManifest: new GetNpmPackageManifestUseCase(npmResolve),
+  downloadNpmTarball: new DownloadApprovedNpmTarballUseCase(
+    npmResolve,
+    deps.npmRegistry
+  )
+  };
+};
 
 export const createCacheInvalidator = (deps: ApiDependencies) =>
   new ArtifactCacheInvalidator(
@@ -94,7 +113,7 @@ const createSharedCaches = (deps: ApiDependencies) => ({
 });
 
 const createNpmAnalyzer = (deps: ApiDependencies) =>
-  new HeuristicAnalysisAdapter(deps.npmRegistry);
+  deps.npmAnalyzer ?? new HeuristicAnalysisAdapter(deps.npmRegistry);
 
 const createAnalyzeUseCase = (deps: ApiDependencies) =>
   new AnalyzeArtifactUseCase(

@@ -320,15 +320,21 @@ const handleScoringRoute = async (route: Route, request: Request) => {
   return route.fulfill({ json: scoringConfig });
 };
 
+const loginAsDemo = async (page: Page, role: "admin" | "guest") => {
+  await page.goto("/");
+  await page.getByRole("button", { name: role === "admin" ? "Use demo admin" : "Use demo guest" }).click();
+  await page.getByRole("button", { name: "Login" }).click();
+  await expect(
+    page.getByText(role === "admin" ? "admin@gatekeeper.local" : "guest@gatekeeper.local")
+  ).toBeVisible();
+};
+
 test.beforeEach(async ({ page }) => {
   await registerRoutes(page);
 });
 
 test("guest can open detail and submit a request", async ({ page }) => {
-  await page.goto("/");
-  await page.getByPlaceholder("Email").fill("guest@gatekeeper.local");
-  await page.getByPlaceholder("Password").fill("guest123");
-  await page.getByRole("button", { name: "Login" }).click();
+  await loginAsDemo(page, "guest");
   await page.goto("/artifacts");
   await page.getByRole("link", { name: "lodash@4.17.21" }).click();
   await page.getByPlaceholder("Explain why this artifact should be allowed").fill("Need this dependency");
@@ -337,9 +343,7 @@ test("guest can open detail and submit a request", async ({ page }) => {
 });
 
 test("admin can review request and update scoring", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Use demo admin" }).click();
-  await page.getByRole("button", { name: "Login" }).click();
+  await loginAsDemo(page, "admin");
   await page.goto("/requests");
   await page.getByRole("button", { name: "Approve" }).click();
   await expect(page.getByText("Request approved")).toBeVisible();
@@ -349,9 +353,7 @@ test("admin can review request and update scoring", async ({ page }) => {
 });
 
 test("admin can update platform mode, filter by score range, and act from artifact details", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Use demo admin" }).click();
-  await page.getByRole("button", { name: "Login" }).click();
+  await loginAsDemo(page, "admin");
   await page.locator("select").first().selectOption("warn");
   await page.getByRole("button", { name: "Update mode" }).click();
   await expect(page.getByText("Platform mode updated to warn.")).toBeVisible();
@@ -364,22 +366,18 @@ test("admin can update platform mode, filter by score range, and act from artifa
 });
 
 test("guest only sees personal requests and admin routes redirect", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Use demo guest" }).click();
-  await page.getByRole("button", { name: "Login" }).click();
+  await loginAsDemo(page, "guest");
   await page.goto("/requests");
   await expect(page.getByText("My requests")).toBeVisible();
   await page.goto("/scoring");
-  await expect(page).toHaveURL(/authMessage=Admin%20access%20required/);
+  await expect(page).toHaveURL(/authMessage=Admin(\+|%20)access(\+|%20)required/);
   await expect(page.getByText("Admin access required")).toBeVisible();
   await page.goto("/admin/artifacts");
-  await expect(page).toHaveURL(/authMessage=Admin%20access%20required/);
+  await expect(page).toHaveURL(/authMessage=Admin(\+|%20)access(\+|%20)required/);
 });
 
 test("disabled ecosystem stays visible in data but is not actionable", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Use demo admin" }).click();
-  await page.getByRole("button", { name: "Login" }).click();
+  await loginAsDemo(page, "admin");
   await page.goto("/artifacts/artifact-docker-1");
   await expect(page.getByText("Ecosystem enabled: no")).toBeVisible();
   await expect(page.getByText("Actions are unavailable because this ecosystem is currently disabled.")).toBeVisible();

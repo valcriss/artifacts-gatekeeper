@@ -1,6 +1,7 @@
 import type {
   AuthenticationPort,
   AnalysisResultRepository,
+  ArtifactAnalysisPort,
   ArtifactFileRepository,
   ArtifactRepository,
   ApprovalRequestRepository,
@@ -43,6 +44,7 @@ export interface ApiDependencies {
   authService: AuthenticationPort;
   sessionTokens: SessionTokenService;
   health: HealthCheckPort;
+  npmAnalyzer?: ArtifactAnalysisPort;
   mode: "observation" | "warn" | "enforce";
   features: {
     npm: boolean;

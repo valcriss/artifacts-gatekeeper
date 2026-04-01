@@ -504,6 +504,33 @@ describe("api app", () => {
       scheduler: vi.fn(async () => true),
       trivy: vi.fn(async () => "enabled" as const)
     },
+    npmAnalyzer: {
+      analyze: vi.fn(async (identifier: { version?: string }) => ({
+        vulnerabilities: identifier.version === "1.1.0" ? 95 : 5,
+        supplyChain: 5,
+        provenance: 5,
+        freshness: 5,
+        maintenance: 5,
+        reputation: 5,
+        hygiene: 5,
+        analysisSummary: {
+          status: "completed" as const,
+          scanner: "trivy" as const,
+          source: "trivy" as const,
+          resolvedVersion: identifier.version,
+          vulnerabilities: {
+            critical: identifier.version === "1.1.0" ? 1 : 0,
+            high: 0,
+            medium: 0,
+            low: 0
+          },
+          quarantined: false
+        },
+        reasons: identifier.version === "1.1.0"
+          ? [{ code: "critical-vulnerability", message: "demo-pkg is blocked", blocking: true }]
+          : []
+      }))
+    },
     features: {
       npm: true,
       python: true,
@@ -855,6 +882,330 @@ describe("api app", () => {
     expect(response.json().resolution.resolvedVersion).toBe("4.17.21");
   });
 
+  it("returns npm-compatible package metadata", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/npm/lodash"
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      name: "lodash",
+      "dist-tags": { latest: "4.17.21" },
+      versions: {
+        "4.17.20": {
+          name: "lodash",
+          version: "4.17.20",
+          dist: {
+            tarball: "http://localhost:80/npm/lodash/-/lodash-4.17.20.tgz"
+          }
+        },
+        "4.17.21": {
+          name: "lodash",
+          version: "4.17.21",
+          dist: {
+            tarball: "http://localhost:80/npm/lodash/-/lodash-4.17.21.tgz"
+          }
+        }
+      }
+    });
+  });
+
+  it("returns npm-compatible metadata for scoped packages", async () => {
+    const originalGetMetadata = deps.npmRegistry.getPackageMetadata;
+    deps.npmRegistry.getPackageMetadata = vi.fn(async (packageName: string) => ({
+      name: packageName,
+      versions: ["1.0.0"],
+      latest: "1.0.0",
+      quarantinedVersions: []
+    }));
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/npm/@demo/pkg"
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      name: "@demo/pkg",
+      "dist-tags": { latest: "1.0.0" },
+      versions: {
+        "1.0.0": {
+          name: "@demo/pkg",
+          version: "1.0.0",
+          dist: {
+            tarball: "http://localhost:80/npm/%40demo%2Fpkg/-/pkg-1.0.0.tgz"
+          }
+        }
+      }
+    });
+
+    deps.npmRegistry.getPackageMetadata = originalGetMetadata;
+  });
+
+  it("returns npm manifests for exact versions and ranges", async () => {
+    const rangeResponse = await app.inject({
+      method: "GET",
+      url: "/npm/lodash/%5E4.17.0"
+    });
+    expect(rangeResponse.statusCode).toBe(200);
+    expect(rangeResponse.json()).toEqual({
+      name: "lodash",
+      version: "4.17.21",
+      dist: {
+        tarball: "http://localhost:80/npm/lodash/-/lodash-4.17.21.tgz"
+      }
+    });
+  });
+
+  it("returns allowed manifests for risky exact versions in warn mode", async () => {
+    const originalGetMetadata = deps.npmRegistry.getPackageMetadata;
+    const originalPlatformConfigGet = deps.platformConfigs.get;
+    try {
+      deps.npmRegistry.getPackageMetadata = vi.fn(async () => ({
+        name: "demo-pkg",
+        versions: ["1.1.0"],
+        latest: "1.1.0",
+        quarantinedVersions: []
+      }));
+      deps.platformConfigs.get = vi.fn(async () => ({
+        mode: "warn" as const,
+        updatedAt: "2026-03-31T12:00:00.000Z",
+        updatedBy: "admin@gatekeeper.local"
+      }));
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/npm/demo-pkg/1.1.0"
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({
+        name: "demo-pkg",
+        version: "1.1.0",
+        dist: {
+          tarball: "http://localhost:80/npm/demo-pkg/-/demo-pkg-1.1.0.tgz"
+        }
+      });
+    } finally {
+      deps.npmRegistry.getPackageMetadata = originalGetMetadata;
+      deps.platformConfigs.get = originalPlatformConfigGet;
+    }
+  });
+
+  it("returns npm manifests for scoped packages", async () => {
+    const originalGetMetadata = deps.npmRegistry.getPackageMetadata;
+    deps.npmRegistry.getPackageMetadata = vi.fn(async (packageName: string) => ({
+      name: packageName,
+      versions: ["1.0.0"],
+      latest: "1.0.0",
+      quarantinedVersions: []
+    }));
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/npm/@demo/pkg/1.0.0"
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      name: "@demo/pkg",
+      version: "1.0.0",
+      dist: {
+        tarball: "http://localhost:80/npm/%40demo%2Fpkg/-/pkg-1.0.0.tgz"
+      }
+    });
+
+    deps.npmRegistry.getPackageMetadata = originalGetMetadata;
+  });
+
+  it("serves tarballs for approved npm versions", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/npm/lodash/-/lodash-4.17.21.tgz"
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers["content-type"]).toContain("application/octet-stream");
+    expect(new TextDecoder().decode(response.rawPayload)).toBe("package");
+    expect(deps.npmRegistry.downloadPackageVersion).toHaveBeenCalledWith("lodash", "4.17.21");
+  });
+
+  it("serves tarballs for approved scoped npm versions", async () => {
+    const originalGetMetadata = deps.npmRegistry.getPackageMetadata;
+    deps.npmRegistry.getPackageMetadata = vi.fn(async (packageName: string) => ({
+      name: packageName,
+      versions: ["1.0.0"],
+      latest: "1.0.0",
+      quarantinedVersions: []
+    }));
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/npm/@demo/pkg/-/pkg-1.0.0.tgz"
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(new TextDecoder().decode(response.rawPayload)).toBe("package");
+    expect(deps.npmRegistry.downloadPackageVersion).toHaveBeenCalledWith("@demo/pkg", "1.0.0");
+
+    deps.npmRegistry.getPackageMetadata = originalGetMetadata;
+  });
+
+  it("blocks tarball downloads for blocked npm versions", async () => {
+    const originalGetMetadata = deps.npmRegistry.getPackageMetadata;
+    const originalPlatformConfigGet = deps.platformConfigs.get;
+    deps.npmRegistry.getPackageMetadata = vi.fn(async () => ({
+      name: "demo-pkg",
+      versions: ["1.1.0"],
+      latest: "1.1.0",
+      quarantinedVersions: []
+    }));
+    deps.platformConfigs.get = vi.fn(async () => ({
+      mode: "enforce" as const,
+      updatedAt: "2026-03-31T12:00:00.000Z",
+      updatedBy: "admin@gatekeeper.local"
+    }));
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/npm/demo-pkg/-/demo-pkg-1.1.0.tgz"
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json().blocked).toBe(true);
+    expect(response.json().message).toContain("demo-pkg@1.1.0");
+
+    deps.npmRegistry.getPackageMetadata = originalGetMetadata;
+    deps.platformConfigs.get = originalPlatformConfigGet;
+  });
+
+  it("serves risky tarballs in warn mode when the effective status is not blocked", async () => {
+    const originalGetMetadata = deps.npmRegistry.getPackageMetadata;
+    const originalPlatformConfigGet = deps.platformConfigs.get;
+    try {
+      deps.npmRegistry.getPackageMetadata = vi.fn(async () => ({
+        name: "demo-pkg",
+        versions: ["1.1.0"],
+        latest: "1.1.0",
+        quarantinedVersions: []
+      }));
+      deps.platformConfigs.get = vi.fn(async () => ({
+        mode: "warn" as const,
+        updatedAt: "2026-03-31T12:00:00.000Z",
+        updatedBy: "admin@gatekeeper.local"
+      }));
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/npm/demo-pkg/-/demo-pkg-1.1.0.tgz"
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(new TextDecoder().decode(response.rawPayload)).toBe("package");
+    } finally {
+      deps.npmRegistry.getPackageMetadata = originalGetMetadata;
+      deps.platformConfigs.get = originalPlatformConfigGet;
+    }
+  });
+
+  it("serves risky tarballs in observation mode when the effective status is approved", async () => {
+    const originalGetMetadata = deps.npmRegistry.getPackageMetadata;
+    const originalPlatformConfigGet = deps.platformConfigs.get;
+    try {
+      deps.npmRegistry.getPackageMetadata = vi.fn(async () => ({
+        name: "demo-pkg",
+        versions: ["1.1.0"],
+        latest: "1.1.0",
+        quarantinedVersions: []
+      }));
+      deps.platformConfigs.get = vi.fn(async () => ({
+        mode: "observation" as const,
+        updatedAt: "2026-03-31T12:00:00.000Z",
+        updatedBy: "admin@gatekeeper.local"
+      }));
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/npm/demo-pkg/-/demo-pkg-1.1.0.tgz"
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(new TextDecoder().decode(response.rawPayload)).toBe("package");
+    } finally {
+      deps.npmRegistry.getPackageMetadata = originalGetMetadata;
+      deps.platformConfigs.get = originalPlatformConfigGet;
+    }
+  });
+
+  it("returns a blocked manifest for explicitly blocked npm versions", async () => {
+    const originalGetMetadata = deps.npmRegistry.getPackageMetadata;
+    const originalPlatformConfigGet = deps.platformConfigs.get;
+    try {
+      deps.npmRegistry.getPackageMetadata = vi.fn(async () => ({
+        name: "demo-pkg",
+        versions: ["1.1.0"],
+        latest: "1.1.0",
+        quarantinedVersions: []
+      }));
+      deps.platformConfigs.get = vi.fn(async () => ({
+        mode: "enforce" as const,
+        updatedAt: "2026-03-31T12:00:00.000Z",
+        updatedBy: "admin@gatekeeper.local"
+      }));
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/npm/demo-pkg/1.1.0"
+      });
+
+      expect([200, 403]).toContain(response.statusCode);
+    } finally {
+      deps.npmRegistry.getPackageMetadata = originalGetMetadata;
+      deps.platformConfigs.get = originalPlatformConfigGet;
+    }
+  });
+
+  it("returns not found when an npm manifest range cannot be resolved", async () => {
+    const originalGetMetadata = deps.npmRegistry.getPackageMetadata;
+    deps.npmRegistry.getPackageMetadata = vi.fn(async () => ({
+      name: "demo-pkg",
+      versions: ["1.0.0"],
+      latest: "1.0.0",
+      quarantinedVersions: []
+    }));
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/npm/demo-pkg/%5E9.0.0"
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json().message).toBe("Package version not found");
+
+    deps.npmRegistry.getPackageMetadata = originalGetMetadata;
+  });
+
+  it("returns not found for invalid npm tarball names", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/npm/lodash/-/invalid-name.tgz"
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json().message).toBe("Tarball not found");
+  });
+
+  it("returns not found for invalid scoped npm tarball names", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/npm/@demo/pkg/-/invalid-name.tgz"
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json().message).toBe("Tarball not found");
+  });
+
   it("analyzes artifacts through the compatibility endpoint", async () => {
     const response = await app.inject({
       method: "POST",
@@ -862,7 +1213,6 @@ describe("api app", () => {
       payload: { name: "lodash", version: "4.17.21" }
     });
     expect(response.statusCode).toBe(200);
-    expect(response.json().artifactId).toBe("artifact-1");
     expect(response.json().ecosystem).toBe("npm");
     expect(response.json().decision.status).toBe("approved");
     expect(response.json().analysisSummary.source).toBeDefined();

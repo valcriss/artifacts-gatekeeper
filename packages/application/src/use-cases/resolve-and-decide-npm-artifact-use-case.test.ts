@@ -5,6 +5,7 @@ const buildUseCase = (options?: {
   decisionCacheValue?: Record<string, unknown> | null;
   versions?: string[];
   analysis?: Record<string, number | unknown[] | Record<string, unknown>>;
+  analysisByVersion?: Record<string, Record<string, number | unknown[] | Record<string, unknown>>>;
 }) => {
   const artifacts = {
     save: vi.fn(async () => ({
@@ -37,7 +38,7 @@ const buildUseCase = (options?: {
     }))
   };
   const analyzer = {
-    analyze: vi.fn(async () => ({
+    analyze: vi.fn(async (identifier?: { version?: string }) => ({
       vulnerabilities: 5,
       supplyChain: 5,
       provenance: 5,
@@ -49,12 +50,13 @@ const buildUseCase = (options?: {
         status: "completed",
         scanner: "trivy",
         source: "trivy",
-        resolvedVersion: "4.17.21",
+        resolvedVersion: identifier?.version ?? "4.17.21",
         vulnerabilities: { critical: 0, high: 0, medium: 0, low: 0 },
         quarantined: false
       },
       reasons: [],
-      ...options?.analysis
+      ...options?.analysis,
+      ...(identifier?.version ? options?.analysisByVersion?.[identifier.version] : undefined)
     }))
   };
   const analyses = { create: vi.fn(async (value) => value), listByArtifactId: vi.fn(async () => []) };
@@ -155,6 +157,54 @@ describe("ResolveAndDecideNpmArtifactUseCase", () => {
 
     expect(result.resolution?.resolvedVersion).toBe("4.17.20");
     expect(result.decision?.status).toBe("blocked");
+  });
+
+  it("keeps pinned blocked versions installable in warn mode via effective status", async () => {
+    const { useCase } = buildUseCase({
+      analysis: {
+        vulnerabilities: 95,
+        supplyChain: 10,
+        provenance: 5,
+        freshness: 5,
+        maintenance: 5,
+        reputation: 5,
+        hygiene: 5,
+        reasons: [{ code: "critical", message: "Critical CVE", blocking: true }]
+      }
+    });
+    const result = await useCase.execute({
+      packageName: "lodash",
+      requestedRange: "4.17.20",
+      mode: "warn"
+    });
+
+    expect(result.resolution?.resolvedVersion).toBe("4.17.20");
+    expect(result.decision?.status).toBe("blocked");
+    expect(result.decision?.effectiveStatus).toBe("warn");
+  });
+
+  it("keeps pinned blocked versions installable in observation mode via effective status", async () => {
+    const { useCase } = buildUseCase({
+      analysis: {
+        vulnerabilities: 95,
+        supplyChain: 10,
+        provenance: 5,
+        freshness: 5,
+        maintenance: 5,
+        reputation: 5,
+        hygiene: 5,
+        reasons: [{ code: "critical", message: "Critical CVE", blocking: true }]
+      }
+    });
+    const result = await useCase.execute({
+      packageName: "lodash",
+      requestedRange: "4.17.20",
+      mode: "observation"
+    });
+
+    expect(result.resolution?.resolvedVersion).toBe("4.17.20");
+    expect(result.decision?.status).toBe("blocked");
+    expect(result.decision?.effectiveStatus).toBe("approved");
   });
 
   it("returns null when no compatible version matches the requested range", async () => {

@@ -107,6 +107,7 @@ const createDeps = (): ApiDependencies => ({
     scheduler: vi.fn(),
     trivy: vi.fn()
   },
+  npmAnalyzer: undefined,
   mode: "observation",
   features: {
     npm: true,
@@ -168,5 +169,20 @@ describe("route use case composition", () => {
 
     await expect(readCurrentMode(deps)).resolves.toBe("enforce");
     await expect(readCurrentMode(createDeps())).resolves.toBe("observation");
+  });
+
+  it("reuses an injected npm analyzer when one is provided", () => {
+    const deps = createDeps();
+    const injectedAnalyzer = { analyze: vi.fn() };
+    deps.npmAnalyzer = injectedAnalyzer as never;
+
+    const routeUseCases = createRouteUseCases(deps);
+
+    expect((routeUseCases.analyzeArtifact as unknown as { analyzer: unknown }).analyzer).toBe(
+      injectedAnalyzer
+    );
+    expect((routeUseCases.resolveNpm as unknown as { analyzer: unknown }).analyzer).toBe(
+      injectedAnalyzer
+    );
   });
 });
